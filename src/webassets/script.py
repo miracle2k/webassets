@@ -358,7 +358,7 @@ class CommandLineEnvironment(object):
             return self.commands[item]
         raise AttributeError(item)
 
-    def invoke(self, command, args):
+    def invoke(self, command, args=None):
         """Invoke ``command``, or throw a CommandError.
 
         This is essentially a simple validation mechanism. Feel free
@@ -369,6 +369,8 @@ class CommandLineEnvironment(object):
         except KeyError as e:
             raise CommandError('unknown command: %s' % e)
         else:
+            if args is None:
+                args = {}
             return function(**args)
 
     # List of commands installed

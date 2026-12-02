@@ -42,6 +42,28 @@ class TestCLI(TempEnvironmentHelper):
         self.cmd_env = CommandLineEnvironment(self.assets_env, logging)
 
 
+class TestInvoke(TestCLI):
+
+    def test_invoke_without_args(self):
+        """[Regression] invoke() should accept omitting args."""
+        a = MockBundle(output='a')
+        self.assets_env.add(a)
+        self.cmd_env.invoke('build')
+        assert a.build_called
+
+    def test_invoke_with_args(self):
+        a = MockBundle(output='a')
+        b = MockBundle(output='b')
+        self.assets_env.register('a', a)
+        self.assets_env.register('b', b)
+        self.cmd_env.invoke('build', {'bundles': ['a']})
+        assert a.build_called
+        assert not b.build_called
+
+    def test_invoke_unknown_command(self):
+        pytest.raises(CommandError, self.cmd_env.invoke, 'unknown')
+
+
 class TestBuildCommand(TestCLI):
 
     def test_generic(self):
