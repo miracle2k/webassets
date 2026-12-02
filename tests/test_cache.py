@@ -2,7 +2,7 @@ import random
 import pytest
 
 from webassets.filter import Filter
-from webassets.cache import BaseCache, FilesystemCache, MemoryCache
+from webassets.cache import BaseCache, FilesystemCache, MemoryCache, get_cache
 from webassets.updater import TimestampUpdater
 from webassets.merge import MemoryHunk
 from .helpers import TempEnvironmentHelper, TempDirHelper
@@ -171,3 +171,23 @@ class TestSpecialCases(TempEnvironmentHelper):
         self.create_files({'in1': 'bar'})
         bundle.build(force=True)
         assert self.get('out') == 'bar'
+
+    def test_get_cache_race_condition(self, monkeypatch):
+        """[Regression] get_cache() should not fail if the cache directory
+        is created concurrently between existence check and directory creation.
+        """
+        import os
+
+        cache_dir = os.path.join(self.tempdir, '.webassets-cache')
+        assert isinstance(get_cache(True, self.env), FilesystemCache)
+        assert os.path.isdir(cache_dir)
+
+        real_exists = os.path.exists
+        monkeypatch.setattr(
+            'webassets.cache.path.exists',
+            lambda p: False if p == cache_dir else real_exists(p),
+        )
+
+        cache = get_cache(True, self.env)
+        assert isinstance(cache, FilesystemCache)
+        assert cache.directory == cache_dir
