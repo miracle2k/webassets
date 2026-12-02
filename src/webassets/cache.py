@@ -231,8 +231,7 @@ def get_cache(option, ctx):
     if option is True:
         directory = path.join(ctx.directory, '.webassets-cache')
         # Auto-create the default directory
-        if not path.exists(directory):
-            os.makedirs(directory)
+        os.makedirs(directory, exist_ok=True)
     else:
         directory = option
     return FilesystemCache(directory, ctx.cache_file_mode)
